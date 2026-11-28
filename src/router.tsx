@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 
 /** 화면 이름(해시). 주소창에는 #market 처럼 보인다. */
 export type Route =
-  | 'landing' | 'signup' | 'login'
+  | 'landing' | 'signup' | 'login' | 'participants' | 'privacy' | 'terms'
   | 'projects' | 'projects-empty' | 'new-project'
   | 'market' | 'report' | 'report-generating' | 'recruit'
   | 'interview' | 'review' | 'results' | 'expert' | 'checkout' | 'paid' | 'notifications'
@@ -10,7 +10,7 @@ export type Route =
   | 'org-teams' | 'org-budget' | 'org-templates' | 'org-contract'
 
 export const ROUTES: Route[] = [
-  'landing', 'signup', 'login', 'projects', 'projects-empty', 'new-project', 'market', 'report', 'report-generating',
+  'landing', 'signup', 'login', 'participants', 'privacy', 'terms', 'projects', 'projects-empty', 'new-project', 'market', 'report', 'report-generating',
   'recruit', 'interview', 'review', 'results', 'expert', 'checkout', 'paid', 'notifications',
   'p-apply', 'p-home', 'p-call', 'org-teams', 'org-budget', 'org-templates', 'org-contract',
 ]

@@ -6,6 +6,7 @@ import { Market, NewProject, Projects, ProjectsEmpty, Recruit, Report } from './
 import { Checkout, Expert, InterviewTeam, Notifications, Paid, Results, Review } from './screens/team2'
 import { ParticipantApply, ParticipantCall, ParticipantHome } from './screens/participant'
 import { OrgBudget, OrgContract, OrgTeams, OrgTemplates } from './screens/org'
+import { Participants, Privacy, Terms } from './screens/info'
 
 function Screen() {
   const { route } = useRouter()
@@ -13,6 +14,9 @@ function Screen() {
     case 'landing': return <Landing />
     case 'signup': return <Auth mode="signup" />
     case 'login': return <Auth mode="login" />
+    case 'participants': return <Participants />
+    case 'privacy': return <Privacy />
+    case 'terms': return <Terms />
     case 'projects': return <Projects />
     case 'projects-empty': return <ProjectsEmpty />
     case 'new-project': return <NewProject />

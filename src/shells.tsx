@@ -12,13 +12,14 @@ export function PublicNav() {
       <div className="max-w-[1200px] mx-auto h-16 px-5 flex items-center gap-6">
         <Logo onClick={() => go('landing')} />
         <nav className="hidden md:flex gap-1 text-[14px] text-ink-2">
-          {[['검증 흐름', 'flow'], ['가격', 'pricing'], ['기관 도입', 'org']].map(([l, a]) => (
+          {[['검증 흐름', 'flow'], ['가격', 'pricing'], ['기관 도입', 'org'], ['자주 묻는 질문', 'faq']].map(([l, a]) => (
             <button key={a} type="button" onClick={() => go('landing', a)} className="h-9 px-3 rounded-lg hover:bg-canvas">{l}</button>
           ))}
+          <button type="button" onClick={() => go('participants')} className="h-9 px-3 rounded-lg hover:bg-canvas">인터뷰 참여하기</button>
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => go('login')}>로그인</Button>
-          <Button size="sm" onClick={() => go('signup')}>프로젝트 만들기</Button>
+          <Button variant="ghost" size="sm" className="max-sm:hidden" onClick={() => go('signup')}>데모 둘러보기</Button>
+          <Button size="sm" onClick={() => go('landing', 'waitlist')}>출시 알림 받기</Button>
         </div>
       </div>
     </header>
@@ -225,7 +226,7 @@ export function OrgShell({ tab, children }: { tab: OrgTab; children: ReactNode }
 
 /* ───────── 시연용 화면 목록 (발표할 때 화면 이동) ───────── */
 const DEMO_GROUPS: { title: string; items: [Route, string][] }[] = [
-  { title: '공개', items: [['landing', '서비스 소개'], ['signup', '회원가입'], ['login', '로그인']] },
+  { title: '공개', items: [['landing', '서비스 소개'], ['participants', '인터뷰 참여자 모집'], ['signup', '회원가입'], ['login', '로그인'], ['privacy', '개인정보처리방침'], ['terms', '이용약관']] },
   { title: '창업팀', items: [['projects', '프로젝트 목록'], ['projects-empty', '프로젝트 없음'], ['new-project', '새 프로젝트 만들기'], ['market', '시장 가설'], ['report-generating', 'AI 분석 중'], ['report', 'AI 보고서'], ['recruit', '참여자 모집·예약'], ['interview', '인터뷰 (창업팀)'], ['review', '인터뷰 정리 확인'], ['results', '검증 결과'], ['expert', '전문가 자문'], ['checkout', '서비스 결제'], ['paid', '결제 완료'], ['notifications', '알림']] },
   { title: '인터뷰 참여자', items: [['p-apply', '참여 신청'], ['p-home', '내 인터뷰·보상'], ['p-call', '인터뷰 (참여자)']] },
   { title: '기관 담당자', items: [['org-teams', '참여 팀'], ['org-budget', '예산·정산'], ['org-templates', '프로젝트 템플릿'], ['org-contract', '계약']] },
@@ -233,7 +234,7 @@ const DEMO_GROUPS: { title: string; items: [Route, string][] }[] = [
 export function DemoNav() {
   const { route, go } = useRouter()
   const [open, setOpen] = useState(false)
-  const hasBottomBar = route === 'p-apply' || route === 'p-home'
+  const hasBottomBar = route === 'p-apply' || route === 'p-home' || route === 'landing' || route === 'participants'
   const hasActionBar = route === 'review'
   return (
     <>

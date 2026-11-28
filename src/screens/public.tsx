@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, Check, Eye, EyeOff } from 'lucide-react'
+import { track } from '../analytics'
+import { LandingExtras } from '../sections'
 import { useRouter } from '../router'
 import { PublicNav } from '../shells'
 import { AreaMap, MapLegend, Scale } from '../visuals'
@@ -26,10 +28,10 @@ export function Landing() {
               분석 결과와 고객의 대답은 한 프로젝트에 쌓여 다음 실험으로 이어집니다.
             </p>
             <div className="mt-8 flex flex-wrap gap-2">
-              <Button size="lg" onClick={() => go('signup')}>프로젝트 만들기 <ArrowRight size={17} /></Button>
-              <Button size="lg" variant="secondary" onClick={() => go('landing', 'pricing')}>가격 보기</Button>
+              <Button size="lg" onClick={() => { track('cta_click', { at: 'hero_waitlist' }); go('landing', 'waitlist') }}>출시 알림 받기 <ArrowRight size={17} /></Button>
+              <Button size="lg" variant="secondary" onClick={() => { track('cta_click', { at: 'hero_demo' }); go('signup') }}>데모 둘러보기</Button>
             </div>
-            <p className="mt-4 text-[13px] text-ink-3">월 구독 없이, 필요한 서비스만 그때그때 결제해요.</p>
+            <p className="mt-4 text-[13px] text-ink-3">월 구독 없이, 필요한 서비스만 그때그때 결제해요. <button type="button" className="underline" onClick={() => go('landing', 'pricing')}>가격 보기</button></p>
           </div>
 
           {/* 참여자 지도 + 가설 카드 + 인터뷰 기록 카드 */}
@@ -151,7 +153,7 @@ export function Landing() {
                 <p className="text-[22px] font-extrabold num whitespace-nowrap">{won(p as number)}<span className="text-[14px] font-semibold">원</span></p>
               </div>
             ))}
-            <Button className="mt-6" onClick={() => go('signup')}>창업팀으로 시작하기</Button>
+            <Button className="mt-6" onClick={() => go('landing', 'waitlist')}>창업팀으로 사전 신청하기</Button>
           </div>
           <div id="org" className="rounded-2xl bg-brand-600 text-white p-6 sm:p-8 scroll-mt-20">
             <p className="text-[20px] font-bold">대학·창업지원기관</p>
@@ -167,18 +169,12 @@ export function Landing() {
                 <li key={t} className="flex gap-2"><Check size={17} className="text-brand-200 shrink-0 mt-0.5" />{t}</li>
               ))}
             </ul>
-            <Button variant="white" className="mt-6" onClick={() => go('signup')}>기관 담당자로 시작하기</Button>
+            <Button variant="white" className="mt-6" onClick={() => go('landing', 'contact')}>기관 도입 문의하기</Button>
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-line">
-        <div className="max-w-[1200px] mx-auto px-5 py-10 flex flex-wrap items-center justify-between gap-4 text-[13px] text-ink-3">
-          <Logo />
-          <div className="flex flex-wrap gap-5"><span>이용약관</span><span>개인정보처리방침</span><span>문의 hello@micro.example</span></div>
-          <p className="w-full text-ink-4">화면 속 프로젝트·인물·숫자·지도는 시연용 예시입니다.</p>
-        </div>
-      </footer>
+      <LandingExtras />
     </div>
   )
 }
