@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, Eye, Mic, MicOff, Pause, Play, ShieldCheck, Video, VideoOff } from 'lucide-react'
 import { useRouter } from '../router'
 import { ParticipantShell } from '../shells'
 import { AreaMap } from '../visuals'
-import { Avatar, Badge, Button, Card, CardHead, Chip, ExampleBadge, Footnote, LogoMark, Modal, cx, toast } from '../ui'
+import { Avatar, Badge, Button, Card, CardHead, Chip, ExampleBadge, Footnote, LogoMark, Modal, cx, inputCls, toast } from '../ui'
 import { HYPS } from '../data'
 
 const QUESTIONS = [...HYPS.map((h) => h.q), '이 도시락 사진을 보면 얼마면 사겠어요?']
@@ -113,6 +113,8 @@ export function ParticipantApply() {
 /* ───────── CV-16 내 인터뷰 일정·보상 ───────── */
 export function ParticipantHome() {
   const { go } = useRouter()
+  const [prof, setProf] = useState({ town: '시흥시 정왕동', age: '20대 초반', household: '1인 가구', places: ['편의점', '배달앱'] })
+  const [editing, setEditing] = useState(false)
   return (
     <ParticipantShell tab="home">
       <p className="text-[13px] text-ink-3">11/28(토) 오늘 · 참여할 인터뷰 1건, 확정 1건, 선정 대기 1건</p>
@@ -161,8 +163,8 @@ export function ParticipantHome() {
             </div>
           </Card>
           <Card className="p-5">
-            <CardHead title="내 참여 조건" right={<button type="button" className="text-brand-700 font-semibold" onClick={() => toast('참여 조건을 수정할 수 있어요')}>고치기</button>} />
-            {[['사는 곳', '시흥시 정왕동'], ['나이대 · 가구', '20대 초반 · 1인 가구'], ['자주 사는 곳', '편의점 · 배달앱']].map(([k, v]) => <p key={k} className="flex justify-between text-[14px] py-2 border-b border-line last:border-0"><span className="text-ink-3">{k}</span><b>{v}</b></p>)}
+            <CardHead title="내 참여 조건" right={<button type="button" className="text-brand-700 font-semibold" onClick={() => setEditing(true)}>고치기</button>} />
+            {[['사는 곳', prof.town], ['나이대 · 가구', `${prof.age} · ${prof.household}`], ['자주 사는 곳', prof.places.join(' · ') || '없음']].map(([k, v]) => <p key={k} className="flex justify-between text-[14px] py-2 border-b border-line last:border-0"><span className="text-ink-3">{k}</span><b>{v}</b></p>)}
             <p className="text-[12px] text-ink-3 mt-2">공고를 맞춰 드리는 데만 써요</p>
           </Card>
           <Card className="p-5">
@@ -174,6 +176,7 @@ export function ParticipantHome() {
         </aside>
       </div>
       <Footnote>화면 속 공고·인물·일정은 시연용 예시입니다.</Footnote>
+      <ProfileModal open={editing} value={prof} onClose={() => setEditing(false)} onSave={(v) => { setProf(v); setEditing(false); toast('참여 조건을 바꿨어요. 조건에 맞는 공고만 보내 드릴게요') }} />
     </ParticipantShell>
   )
 }
@@ -248,5 +251,32 @@ export function ParticipantCall() {
         <div className="flex justify-end gap-2 mt-6"><Button variant="secondary" onClick={() => setSkip(false)}>취소</Button><Button onClick={() => { setSkip(false); setSkipped(true); toast('팀에게 건너뛰기를 요청했어요') }}>건너뛰기 요청</Button></div>
       </Modal>
     </div>
+  )
+}
+
+/* ───────── 내 참여 조건 고치기 ───────── */
+type Prof = { town: string; age: string; household: string; places: string[] }
+function ProfileModal({ open, value, onClose, onSave }: { open: boolean; value: Prof; onClose: () => void; onSave: (v: Prof) => void }) {
+  const [v, setV] = useState<Prof>(value)
+  const [tried, setTried] = useState(false)
+  useEffect(() => { if (open) { setV(value); setTried(false) } }, [open, value])
+  const bad = v.town.trim().length < 2
+  return (
+    <Modal open={open} onClose={onClose} title="내 참여 조건 고치기">
+      <div className="space-y-5">
+        <label className="block"><span className="block text-[13px] font-semibold text-ink-2 mb-1.5">사는 곳</span>
+          <input className={inputCls} value={v.town} onChange={(e) => setV({ ...v, town: e.target.value })} placeholder="예: 시흥시 정왕동" maxLength={40} />
+          {tried && bad && <span className="block text-[12px] text-coral-600 mt-1">사는 동네를 적어 주세요</span>}
+        </label>
+        <div><p className="text-[13px] font-semibold text-ink-2 mb-2">나이대</p>
+          <div className="flex flex-wrap gap-2">{['10대 후반', '20대 초반', '20대 후반', '30대', '40대 이상'].map((o) => <Chip key={o} active={v.age === o} onClick={() => setV({ ...v, age: o })}>{o}</Chip>)}</div></div>
+        <div><p className="text-[13px] font-semibold text-ink-2 mb-2">가구</p>
+          <div className="flex flex-wrap gap-2">{['1인 가구', '2인 가구', '3인 이상', '기숙사'].map((o) => <Chip key={o} active={v.household === o} onClick={() => setV({ ...v, household: o })}>{o}</Chip>)}</div></div>
+        <div><p className="text-[13px] font-semibold text-ink-2 mb-2">자주 사는 곳 <span className="font-normal text-ink-3">(여러 개)</span></p>
+          <div className="flex flex-wrap gap-2">{['편의점', '배달앱', '학식', '마트', '온라인몰'].map((o) => <Chip key={o} active={v.places.includes(o)} onClick={() => setV({ ...v, places: v.places.includes(o) ? v.places.filter((x) => x !== o) : [...v.places, o] })}>{o}</Chip>)}</div></div>
+        <p className="text-[12px] text-ink-3">조건은 맞는 공고를 골라 드리는 데만 쓰고, 창업팀에는 나이대와 동네만 보여요.</p>
+        <div className="flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>취소</Button><Button onClick={() => { setTried(true); if (!bad) onSave({ ...v, town: v.town.trim() }) }}>저장</Button></div>
+      </div>
+    </Modal>
   )
 }

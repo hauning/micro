@@ -1,18 +1,20 @@
-import { useState } from 'react'
-import { AlertTriangle, Check, Download, FileText, Minus, Plus, Send, UserPlus } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { AlertTriangle, Check, Copy, Download, FileText, Minus, Plus, Send, Trash2, UserPlus, X } from 'lucide-react'
+import { SITE } from '../config'
 import { OrgShell } from '../shells'
-import { Badge, Button, Card, CardHead, Footnote, PageHead, cx, toast, won } from '../ui'
+import { Badge, Button, Card, CardHead, Footnote, Modal, PageHead, cx, inputCls, toast, won } from '../ui'
 import { PRICES, STAGES, TEAMS } from '../data'
 
 /* ───────── CV-14 기관 프로젝트 관리 · 참여 팀 ───────── */
 export function OrgTeams() {
   const [lim, setLim] = useState({ interview: 6, expert: 1 })
+  const [inviting, setInviting] = useState(false)
   const used = 31, cap = 54
   const r = 42, c = 2 * Math.PI * r
   return (
     <OrgShell tab="org-teams">
       <PageHead eyebrow="팀별 이용 권한, 예산, 진행 상황, 정산을 한곳에서 봐요" title="참여 팀 9곳"
-        right={<><Button variant="secondary" onClick={() => toast('정산 내역 파일을 준비했어요')}><Download size={15} />정산 내역 내려받기</Button><Button onClick={() => toast('초대 링크를 복사했어요')}><UserPlus size={15} />팀 초대하기</Button></>} />
+        right={<><Button variant="secondary" onClick={downloadSettlement}><Download size={15} />정산 내역 내려받기</Button><Button onClick={() => setInviting(true)}><UserPlus size={15} />팀 초대하기</Button></>} />
       <section className="rounded-2xl bg-brand-600 text-white p-5 sm:p-6 grid lg:grid-cols-[1.5fr_1fr_1fr] gap-4">
         <div>
           <p className="text-[13px] text-brand-100">4주 파일럿 · {won(PRICES.orgPilot)}원 · 최대 12팀</p>
@@ -88,7 +90,72 @@ export function OrgTeams() {
         </div>
       </div>
       <Footnote>화면 속 기관·팀·숫자는 시연용 예시입니다.</Footnote>
+      <InviteModal open={inviting} onClose={() => setInviting(false)} />
     </OrgShell>
+  )
+}
+
+/** 정산 내역을 엑셀에서 열리는 CSV 파일로 내려받기 */
+function downloadSettlement() {
+  const rows = [
+    ['팀', '검증 단계', '인터뷰 완료(회)', '인터뷰 예약(회)', '인터뷰 정산(원)', 'AI 보고서', '자문', '마지막 활동'],
+    ...TEAMS.map((t) => [t.name, t.stageLabel, t.done, t.booked, t.done * PRICES.interview1, t.report, t.expert, t.last]),
+    [],
+    ['합계', '', TEAMS.reduce((a, t) => a + t.done, 0), TEAMS.reduce((a, t) => a + t.booked, 0), TEAMS.reduce((a, t) => a + t.done * PRICES.interview1, 0), '', '', ''],
+    ['※ 시연용 예시 데이터', '', '', '', '', '', '', ''],
+  ]
+  const csv = rows.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n')
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `마이크로_정산내역_4주파일럿_${new Date().toISOString().slice(0, 10)}.csv`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  toast('정산 내역 파일을 내려받았어요')
+}
+
+/* ───────── 팀 초대하기 ───────── */
+function InviteModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const link = `${SITE.url}#signup`
+  const [emails, setEmails] = useState('')
+  const [sent, setSent] = useState<string[]>([])
+  const [err, setErr] = useState('')
+  useEffect(() => { if (open) { setEmails(''); setErr('') } }, [open])
+  const left = 12 - 9 - sent.length
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(link); toast('초대 링크를 복사했어요') } catch { toast('복사가 안 돼요. 링크를 길게 눌러 복사해 주세요') }
+  }
+  const send = () => {
+    const list = emails.split(/[\s,;]+/).map((e) => e.trim()).filter(Boolean)
+    const bad = list.filter((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
+    if (!list.length) return setErr('이메일을 한 개 이상 적어 주세요')
+    if (bad.length) return setErr(`이메일 형식을 확인해 주세요: ${bad.join(', ')}`)
+    if (list.length > left) return setErr(`지금 계약으로는 ${left}팀만 더 초대할 수 있어요`)
+    setErr(''); setSent((s) => [...s, ...list]); setEmails(''); toast(`${list.length}팀에 초대 메일을 보냈어요`)
+  }
+  return (
+    <Modal open={open} onClose={onClose} title="팀 초대하기">
+      <p className="text-[14px] text-ink-2">4주 파일럿은 최대 12팀이에요. 지금 9팀이 참여 중이라 <b className="text-brand-700">{Math.max(0, left)}팀</b> 더 초대할 수 있어요.</p>
+      <p className="text-[13px] font-semibold text-ink-2 mt-5 mb-1.5">초대 링크</p>
+      <div className="flex gap-2">
+        <input readOnly value={link} className={inputCls + ' text-[14px] text-ink-3'} onFocus={(e) => e.target.select()} />
+        <Button variant="secondary" onClick={copy}><Copy size={15} />복사</Button>
+      </div>
+      <p className="text-[12px] text-ink-3 mt-1.5">이 링크로 가입한 팀은 자동으로 이 프로그램에 들어와요.</p>
+      <p className="text-[13px] font-semibold text-ink-2 mt-5 mb-1.5">이메일로 초대</p>
+      <textarea rows={3} className={inputCls + ' h-auto py-3 resize-y'} value={emails} onChange={(e) => setEmails(e.target.value)} placeholder={'team1@example.com, team2@example.com'} />
+      {err && <p className="text-[12px] text-coral-600 mt-1">{err}</p>}
+      {sent.length > 0 && (
+        <ul className="mt-3 space-y-1.5">{sent.map((e, i) => (
+          <li key={e + i} className="flex items-center justify-between rounded-lg bg-canvas px-3 py-2 text-[13px]"><span>{e}</span><span className="flex items-center gap-2"><Badge tone="amber">수락 대기</Badge><button type="button" aria-label={`${e} 초대 취소`} onClick={() => setSent((s) => s.filter((_, j) => j !== i))} className="text-ink-4 hover:text-ink"><X size={15} /></button></span></li>
+        ))}</ul>
+      )}
+      <div className="flex justify-end gap-2 mt-6"><Button variant="secondary" onClick={onClose}>닫기</Button><Button disabled={left <= 0} onClick={send}><Send size={15} />초대 메일 보내기</Button></div>
+      <p className="text-[12px] text-ink-4 mt-3">시연용 화면이라 실제 메일은 보내지 않아요.</p>
+    </Modal>
   )
 }
 
@@ -156,7 +223,8 @@ export function OrgBudget() {
 }
 
 /* ───────── 추가: 프로젝트 템플릿 ───────── */
-const TEMPLATES = [
+type Tpl = { t: string; d: string; h: number; q: number; teams: number; tag?: string; hyps?: string[]; qs?: string[] }
+const TEMPLATES: Tpl[] = [
   { t: '식음료 창업 검증', d: '가격·재구매 빈도·고르는 이유를 확인하는 기본 세트', h: 3, q: 4, teams: 3, tag: '가장 많이 씀' },
   { t: '로컬 상품·관광', d: '방문 이유와 지역 이미지, 선물 구매 의향', h: 3, q: 5, teams: 1 },
   { t: '캠퍼스 생활 서비스', d: '자취·통학 불편과 지불 의향, 대체 수단', h: 3, q: 4, teams: 4 },
@@ -164,11 +232,13 @@ const TEMPLATES = [
 ]
 export function OrgTemplates() {
   const [sent, setSent] = useState<string[]>([])
+  const [tpls, setTpls] = useState<Tpl[]>(TEMPLATES)
+  const [making, setMaking] = useState(false)
   return (
     <OrgShell tab="org-templates">
-      <PageHead eyebrow="팀이 새 프로젝트를 만들 때 가설과 인터뷰 질문을 미리 채워 줘요" title="프로젝트 템플릿" right={<Button onClick={() => toast('새 템플릿 편집기를 열었어요')}><Plus size={15} />새 템플릿 만들기</Button>} />
+      <PageHead eyebrow="팀이 새 프로젝트를 만들 때 가설과 인터뷰 질문을 미리 채워 줘요" title="프로젝트 템플릿" right={<Button onClick={() => setMaking(true)}><Plus size={15} />새 템플릿 만들기</Button>} />
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {TEMPLATES.map((t) => (
+        {tpls.map((t) => (
           <Card key={t.t} className="p-5 flex flex-col">
             <div className="flex justify-between items-start">
               <span className="w-10 h-10 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center"><FileText size={19} /></span>
@@ -184,12 +254,13 @@ export function OrgTemplates() {
             </Button>
           </Card>
         ))}
-        <button type="button" onClick={() => toast('새 템플릿 편집기를 열었어요')} className="rounded-2xl border-2 border-dashed border-line-2 hover:border-brand-400 p-5 flex flex-col items-center justify-center min-h-[260px] text-center">
+        <button type="button" onClick={() => setMaking(true)} className="rounded-2xl border-2 border-dashed border-line-2 hover:border-brand-400 p-5 flex flex-col items-center justify-center min-h-[260px] text-center">
           <span className="w-11 h-11 rounded-full bg-brand-600 text-white flex items-center justify-center"><Plus size={22} /></span>
           <span className="font-bold mt-3">새 템플릿 만들기</span><span className="text-[13px] text-ink-3">우리 프로그램에 맞는 질문 세트</span>
         </button>
       </div>
       <Footnote>화면 속 템플릿·숫자는 시연용 예시입니다.</Footnote>
+      <TemplateModal open={making} onClose={() => setMaking(false)} onSave={(t) => { setTpls((v) => [...v, t]); setMaking(false); toast(`‘${t.t}’ 템플릿을 만들었어요`) }} />
     </OrgShell>
   )
 }
@@ -236,5 +307,52 @@ export function OrgContract() {
       </div>
       <Footnote>화면 속 기관·계약 정보는 시연용 예시입니다.</Footnote>
     </OrgShell>
+  )
+}
+
+/* ───────── 새 템플릿 만들기 ───────── */
+function ListEditor({ label, items, setItems, ph, max }: { label: string; items: string[]; setItems: (v: string[]) => void; ph: string; max: number }) {
+  return (
+    <div>
+      <p className="text-[13px] font-semibold text-ink-2 mb-1.5">{label} <span className="font-normal text-ink-3">({items.filter((x) => x.trim()).length}/{max})</span></p>
+      <div className="space-y-2">
+        {items.map((v, i) => (
+          <div key={i} className="flex gap-2">
+            <span className="w-7 h-12 flex items-center justify-center text-[13px] font-bold text-brand-700 shrink-0">{i + 1}</span>
+            <input className={inputCls} value={v} onChange={(e) => setItems(items.map((x, j) => (j === i ? e.target.value : x)))} placeholder={ph} maxLength={80} />
+            <button type="button" aria-label={`${label} ${i + 1} 지우기`} disabled={items.length <= 1} onClick={() => setItems(items.filter((_, j) => j !== i))} className="w-11 h-12 shrink-0 rounded-xl border border-line-2 flex items-center justify-center text-ink-3 disabled:opacity-40"><Trash2 size={16} /></button>
+          </div>
+        ))}
+      </div>
+      {items.length < max && <button type="button" onClick={() => setItems([...items, ''])} className="mt-2 text-[13px] font-semibold text-brand-700 flex items-center gap-1"><Plus size={14} />{label} 추가</button>}
+    </div>
+  )
+}
+
+function TemplateModal({ open, onClose, onSave }: { open: boolean; onClose: () => void; onSave: (t: Tpl) => void }) {
+  const [t, setT] = useState('')
+  const [d, setD] = useState('')
+  const [hyps, setHyps] = useState<string[]>([''])
+  const [qs, setQs] = useState<string[]>([''])
+  const [tried, setTried] = useState(false)
+  useEffect(() => { if (open) { setT(''); setD(''); setHyps(['']); setQs(['']); setTried(false) } }, [open])
+  const h = hyps.filter((x) => x.trim()), q = qs.filter((x) => x.trim())
+  const ok = t.trim().length >= 2 && h.length > 0 && q.length > 0
+  return (
+    <Modal open={open} onClose={onClose} title="새 템플릿 만들기">
+      <div className="space-y-5">
+        <label className="block"><span className="block text-[13px] font-semibold text-ink-2 mb-1.5">템플릿 이름</span>
+          <input className={inputCls} value={t} onChange={(e) => setT(e.target.value)} placeholder="예: 반려동물 서비스 검증" maxLength={40} />
+        </label>
+        <label className="block"><span className="block text-[13px] font-semibold text-ink-2 mb-1.5">한 줄 설명 (선택)</span>
+          <input className={inputCls} value={d} onChange={(e) => setD(e.target.value)} placeholder="예: 이용 빈도와 지불 의향, 대체 서비스" maxLength={60} />
+        </label>
+        <ListEditor label="기본 가설" items={hyps} setItems={setHyps} ph="예: 월 2회 이상 이용한다" max={5} />
+        <ListEditor label="인터뷰 질문" items={qs} setItems={setQs} ph="예: 지난달 이 서비스를 몇 번 이용했나요?" max={6} />
+        {tried && !ok && <p className="text-[12px] text-coral-600">이름, 가설 1개, 질문 1개 이상을 채워 주세요</p>}
+        <div className="flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>취소</Button>
+          <Button onClick={() => { setTried(true); if (ok) onSave({ t: t.trim(), d: d.trim() || '우리 프로그램에 맞춘 질문 세트', h: h.length, q: q.length, teams: 0, tag: '새로 만듦', hyps: h, qs: q }) }}>템플릿 만들기</Button></div>
+      </div>
+    </Modal>
   )
 }

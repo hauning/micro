@@ -3,7 +3,7 @@ import { ArrowRight, Check, CircleDashed, Loader2, Lock, MapPin, Plus, Sparkles 
 import { useRouter } from '../router'
 import { TeamShell } from '../shells'
 import { AreaMap, DotGrid, MapLegend, PriceAxis } from '../visuals'
-import { Avatar, Badge, Button, Card, CardHead, Chip, EvidenceBar, ExampleBadge, Footnote, PageHead, SourceTag, cx, inputCls, toast, won } from '../ui'
+import { Avatar, Badge, Button, Card, CardHead, Chip, EvidenceBar, ExampleBadge, Footnote, Modal, PageHead, SourceTag, cx, inputCls, toast, won } from '../ui'
 import { HYPS, MARKET, PEOPLE, PROJECT, STAGES, calc, krw } from '../data'
 
 /* ───────── CV-03 프로젝트 목록 ───────── */
@@ -557,11 +557,14 @@ export function Recruit() {
   const { go } = useRouter()
   const [pick, setPick] = useState<{ c: number; t: string } | null>({ c: 1, t: '12/1(화) 19:00' })
   const [booked, setBooked] = useState<number | null>(null)
+  const [cond, setCond] = useState<Cond>(DEFAULT_COND)
+  const [editing, setEditing] = useState(false)
+  const counts = condCounts(cond)
   const statusBadge: Record<string, [string, 'brand' | 'amber' | 'gray' | 'mint']> = { paid: ['보상 지급 완료', 'brand'], due: ['보상 지급 예정', 'amber'], booked: ['예약 확정', 'gray'], recruiting: ['모집 중', 'amber'] }
   return (
     <TeamShell tab="recruit">
       <PageHead eyebrow="조건에 맞는 동네 고객을 모으고, 예약과 보상까지 이어서 관리해요" title="고객 인터뷰"
-        right={<><Button variant="secondary" onClick={() => toast('모집 조건 고치기를 열었어요')}>모집 조건 고치기</Button><Button onClick={() => go('checkout')}>인터뷰 1회 추가 · 24,900원</Button></>} />
+        right={<><Button variant="secondary" onClick={() => setEditing(true)}>모집 조건 고치기</Button><Button onClick={() => go('checkout')}>인터뷰 1회 추가 · 24,900원</Button></>} />
       <div className="grid lg:grid-cols-[1.1fr_1fr] gap-4">
         <Card className="p-3">
           <div className="flex items-center justify-between px-2 py-1.5"><p className="text-[13px] font-semibold flex items-center gap-1.5"><MapPin size={15} className="text-brand-600" />모집 범위 · 정왕동 반경 2km와 배곧동 <ExampleBadge /></p></div>
@@ -571,14 +574,14 @@ export function Recruit() {
         <Card className="p-5 sm:p-6">
           <CardHead title="모집 조건" right="보고서의 시장 정의에서 가져왔어요" />
           <div className="grid grid-cols-2 gap-2.5">
-            {[['지역', '정왕동·배곧동 거주'], ['고객 유형', '20~39세 1인 가구'], ['구매 경험', '최근 한 달 도시락·간편식 4회 이상'], ['이용 장소', '주로 편의점·배달앱']].map(([k, v]) => (
+            {condRows(cond).map(([k, v]) => (
               <div key={k} className="rounded-xl bg-canvas p-3.5"><p className="text-[12px] text-ink-3">{k}</p><p className="text-[14px] font-bold mt-0.5">{v}</p></div>
             ))}
           </div>
           <div className="grid grid-cols-3 mt-4 rounded-xl border border-line overflow-hidden">
             <div className="p-4"><p className="text-[28px] font-extrabold num">23<span className="text-[15px]">명</span></p><p className="text-[12px] text-ink-3">지원</p></div>
-            <div className="p-4 border-x border-line"><p className="text-[28px] font-extrabold num">9<span className="text-[15px]">명</span></p><p className="text-[12px] text-ink-3">조건 4개 모두 충족</p></div>
-            <div className="p-4 bg-brand-600 text-white"><p className="text-[28px] font-extrabold num">3<span className="text-[15px]">명</span></p><p className="text-[12px] text-brand-100">F 자리 후보</p></div>
+            <div className="p-4 border-x border-line"><p className="text-[28px] font-extrabold num">{counts.match}<span className="text-[15px]">명</span></p><p className="text-[12px] text-ink-3">조건 4개 모두 충족</p></div>
+            <div className="p-4 bg-brand-600 text-white"><p className="text-[28px] font-extrabold num">{counts.cand}<span className="text-[15px]">명</span></p><p className="text-[12px] text-brand-100">F 자리 후보</p></div>
           </div>
           <p className="flex justify-between items-center text-[13px] text-ink-3 mt-3">인터뷰 3회 상품 2개 · 6회 중 5회 예약 <Badge tone="brand">1회 남음</Badge></p>
         </Card>
@@ -638,6 +641,77 @@ export function Recruit() {
         })}
       </div>
       <Footnote>화면 속 프로젝트·참여자·조건·숫자는 시연용 예시입니다. 창업팀에는 참여자 이름 대신 번호와 나이대·동네·사전 답변만 보여요.</Footnote>
+      <CondModal open={editing} value={cond} onClose={() => setEditing(false)} onSave={(c) => { setCond(c); setEditing(false); toast(`모집 조건을 바꿨어요 · 조건을 모두 충족하는 지원자 ${condCounts(c).match}명`) }} />
     </TeamShell>
+  )
+}
+
+/* ───────── 모집 조건 고치기 ───────── */
+type Cond = { towns: string[]; ageFrom: number; ageTo: number; household: string; buys: number; places: string[] }
+const DEFAULT_COND: Cond = { towns: ['정왕동', '배곧동'], ageFrom: 20, ageTo: 39, household: '1인 가구', buys: 4, places: ['편의점', '배달앱'] }
+const TOWNS = ['정왕동', '배곧동', '월곶동', '능곡동', '은행동']
+const PLACES = ['편의점', '배달앱', '학식', '마트', '반찬가게']
+
+function condRows(c: Cond): [string, string][] {
+  return [
+    ['지역', `${c.towns.join('·') || '지역 무관'} 거주`],
+    ['고객 유형', `${c.ageFrom}~${c.ageTo}세 ${c.household}`],
+    ['구매 경험', `최근 한 달 도시락·간편식 ${c.buys}회 이상`],
+    ['이용 장소', c.places.length ? `주로 ${c.places.join('·')}` : '장소 무관'],
+  ]
+}
+/** 시연용: 조건이 넓어질수록 충족 인원이 늘어나는 단순 계산 */
+function condCounts(c: Cond) {
+  const town = c.towns.length ? Math.min(1, 0.55 + c.towns.length * 0.18) : 1
+  const age = Math.min(1, (c.ageTo - c.ageFrom + 1) / 20)
+  const hh = c.household === '가구 무관' ? 1 : c.household === '1인 가구' ? 0.75 : 0.6
+  const buy = { 2: 1, 4: 0.75, 6: 0.5, 8: 0.3 }[c.buys] ?? 0.75
+  const place = c.places.length ? Math.min(1, 0.45 + c.places.length * 0.2) : 1
+  const match = Math.max(0, Math.round(23 * town * age * hh * buy * place * 0.9))
+  return { match, cand: Math.min(match, Math.max(0, Math.round(match / 3))) }
+}
+
+function CondModal({ open, value, onClose, onSave }: { open: boolean; value: Cond; onClose: () => void; onSave: (c: Cond) => void }) {
+  const [c, setC] = useState<Cond>(value)
+  useEffect(() => { if (open) setC(value) }, [open, value])
+  const toggle = (k: 'towns' | 'places', v: string) => setC((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }))
+  const preview = condCounts(c)
+  const ageBad = c.ageFrom > c.ageTo
+  const sel = 'h-11 px-3 rounded-xl border border-line-2 bg-white text-[15px] focus:outline-none focus:border-brand-500'
+  return (
+    <Modal open={open} onClose={onClose} title="모집 조건 고치기">
+      <div className="space-y-5">
+        <div>
+          <p className="text-[13px] font-semibold text-ink-2 mb-2">지역 <span className="font-normal text-ink-3">(여러 개 고를 수 있어요)</span></p>
+          <div className="flex flex-wrap gap-2">{TOWNS.map((t) => <Chip key={t} active={c.towns.includes(t)} onClick={() => toggle('towns', t)}>{t}</Chip>)}</div>
+        </div>
+        <div>
+          <p className="text-[13px] font-semibold text-ink-2 mb-2">고객 유형</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <select aria-label="최소 나이" className={sel} value={c.ageFrom} onChange={(e) => setC({ ...c, ageFrom: +e.target.value })}>{[18, 20, 25, 30, 35, 40].map((n) => <option key={n} value={n}>{n}세</option>)}</select>
+            <span className="text-ink-3">~</span>
+            <select aria-label="최대 나이" className={sel} value={c.ageTo} onChange={(e) => setC({ ...c, ageTo: +e.target.value })}>{[24, 29, 34, 39, 44, 49, 59].map((n) => <option key={n} value={n}>{n}세</option>)}</select>
+            <select aria-label="가구 형태" className={sel} value={c.household} onChange={(e) => setC({ ...c, household: e.target.value })}>{['1인 가구', '2인 가구', '가구 무관'].map((n) => <option key={n}>{n}</option>)}</select>
+          </div>
+          {ageBad && <p className="text-[12px] text-coral-600 mt-1">최소 나이가 최대 나이보다 클 수 없어요</p>}
+        </div>
+        <div>
+          <p className="text-[13px] font-semibold text-ink-2 mb-2">구매 경험 · 최근 한 달 도시락·간편식</p>
+          <div className="flex flex-wrap gap-2">{[2, 4, 6, 8].map((n) => <Chip key={n} active={c.buys === n} onClick={() => setC({ ...c, buys: n })}>{n}회 이상</Chip>)}</div>
+        </div>
+        <div>
+          <p className="text-[13px] font-semibold text-ink-2 mb-2">이용 장소 <span className="font-normal text-ink-3">(여러 개 고를 수 있어요)</span></p>
+          <div className="flex flex-wrap gap-2">{PLACES.map((t) => <Chip key={t} active={c.places.includes(t)} onClick={() => toggle('places', t)}>{t}</Chip>)}</div>
+        </div>
+        <div className="rounded-xl bg-brand-50 p-4 text-[14px] text-brand-900 flex justify-between items-center">
+          <span>지금 지원자 23명 중 조건을 모두 충족</span><b className="text-[20px] num">{preview.match}명</b>
+        </div>
+        <p className="text-[12px] text-ink-3">조건을 너무 좁히면 모집이 늦어지고, 너무 넓히면 검증하려는 고객과 멀어져요. 이미 예약된 인터뷰는 바뀌지 않아요.</p>
+        <div className="flex justify-between gap-2">
+          <Button variant="ghost" onClick={() => setC(DEFAULT_COND)}>처음 조건으로</Button>
+          <div className="flex gap-2"><Button variant="secondary" onClick={onClose}>취소</Button><Button disabled={ageBad} onClick={() => onSave(c)}>조건 저장</Button></div>
+        </div>
+      </div>
+    </Modal>
   )
 }

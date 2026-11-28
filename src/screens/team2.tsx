@@ -3,7 +3,7 @@ import { ArrowRight, AudioLines, Check, CheckCircle2, Mic, MicOff, Plus, Sparkle
 import { useRouter } from '../router'
 import { NotifList, TeamShell } from '../shells'
 import { PriceAxis, TugBar } from '../visuals'
-import { Avatar, Badge, Button, Card, CardHead, Check2, ExampleBadge, Footnote, LogoMark, Modal, PageHead, Segmented, cx, toast, won } from '../ui'
+import { Avatar, Badge, Button, Card, CardHead, Check2, Chip, ExampleBadge, Footnote, LogoMark, Modal, PageHead, Segmented, cx, inputCls, toast, won } from '../ui'
 import { HYPS, PRICES, QUOTES } from '../data'
 
 /* ───────── CV-08 인터뷰 화면 · 창업팀 ───────── */
@@ -159,6 +159,8 @@ export function Review() {
   const { go } = useRouter()
   const [evs, setEvs] = useState(EVS.map((e) => ({ ...e, pick: e.state === 'edited' ? 'none' as const : e.ai })))
   const [active, setActive] = useState(2)
+  const [fullOpen, setFullOpen] = useState(false)
+  const [pickOpen, setPickOpen] = useState(false)
   const waiting = evs.filter((e) => e.state === 'wait').length
   const set = (n: number, pick: 'pro' | 'con' | 'none') => setEvs((v) => v.map((e) => (e.n === n ? { ...e, pick, state: e.state === 'wait' ? 'ok' : e.ai === pick ? e.state : 'edited' } : e)))
   const lines = [
@@ -173,11 +175,17 @@ export function Review() {
     ['14:19', '나', '이 도시락 사진을 보면 얼마면 사겠어요?'],
     ['14:20', 'E', '', 5],
   ] as (string | number)[][]
+  const addEvidence = (t: string, text: string, h: number, side: 'pro' | 'con') => {
+    const n = evs.length + 1
+    setEvs((v) => [...v, { n, t, h, hl: HYPS[h - 1].short, text, ai: side, by: '내가 추가', state: 'ok' as const, pick: side }])
+    setActive(n); setPickOpen(false); toast(`가설 ${h} ${side === 'pro' ? '지지' : '반대'} 근거로 추가했어요`)
+  }
+  const plain = (l: (string | number)[]) => l.slice(2).map((p) => (typeof p === 'string' ? p : evs.find((x) => x.n === p)?.text ?? '')).join('')
   return (
     <TeamShell tab="recruit">
-      <PageHead eyebrow="11/28(토) 14:00~14:26 · 화상 · 받아쓰기 3,412자" title="참여자 E 인터뷰 정리" right={<Button variant="secondary" onClick={() => toast('받아쓰기 전체를 열었어요')}>받아쓰기 전체 보기</Button>} />
+      <PageHead eyebrow="11/28(토) 14:00~14:26 · 화상 · 받아쓰기 3,412자" title="참여자 E 인터뷰 정리" right={<Button variant="secondary" onClick={() => setFullOpen(true)}>받아쓰기 전체 보기</Button>} />
       <section className="rounded-2xl bg-brand-600 text-white p-5 sm:p-6 grid lg:grid-cols-[1fr_auto] gap-5 items-center">
-        <div><p className="text-[13px] text-brand-100">AI가 받아쓰기에서 근거 5개를 찾았어요</p><p className="text-[20px] sm:text-[22px] font-extrabold mt-1">{waiting ? '3개는 맞고, 1개는 고쳤고, 1개는 확인을 기다려요' : '근거 5개를 모두 확인했어요'}</p></div>
+        <div><p className="text-[13px] text-brand-100">AI가 받아쓰기에서 근거 5개를 찾았어요{evs.length > 5 && ` · 직접 추가 ${evs.length - 5}개`}</p><p className="text-[20px] sm:text-[22px] font-extrabold mt-1">{waiting ? '3개는 맞고, 1개는 고쳤고, 1개는 확인을 기다려요' : `근거 ${evs.length}개를 모두 확인했어요`}</p></div>
         <div className="grid grid-cols-3 gap-2 sm:gap-6">
           {[['가설 1 · 가격', '2 : 2', '2 : 3', '반대 +1'], ['가설 2 · 빈도', '3 : 1', '4 : 1', '지지 +1'], ['가설 3 · 이유', '1 : 3', '1 : 4', '반대 +1']].map(([l, a, b, d]) => (
             <div key={l} className="sm:border-l sm:border-white/20 sm:pl-5"><p className="text-[12px] text-brand-100">{l}</p><p className="font-extrabold num text-[15px] sm:text-[20px] whitespace-nowrap">{a} <span className="text-brand-200">→</span> {b}</p><p className={cx('text-[12px] font-semibold', d.startsWith('반대') ? 'text-coral-100' : 'text-brand-100')}>{d}</p></div>
@@ -229,18 +237,31 @@ export function Review() {
           ))}
           <div className="rounded-2xl border border-dashed border-line-2 p-4 flex items-center justify-between gap-3">
             <p className="text-[14px] text-ink-3">AI가 놓친 말이 있나요?</p>
-            <Button size="sm" variant="secondary" onClick={() => toast('받아쓰기에서 문장을 골라 근거로 추가하세요')}><Plus size={14} />받아쓰기에서 직접 고르기</Button>
+            <Button size="sm" variant="secondary" onClick={() => setPickOpen(true)}><Plus size={14} />받아쓰기에서 직접 고르기</Button>
           </div>
         </div>
       </div>
 
       <div className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-line">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3">
-          <p className="text-[13px] sm:text-[14px] flex-1 min-w-[220px]"><b>{waiting ? `확인 대기 ${waiting}개가 남았어요.` : '근거 5개를 확인했어요.'}</b> <span className="text-ink-3">끝내면 검증 결과에 반영되고, 참여자 E에게 보상이 지급돼요.</span></p>
+          <p className="text-[13px] sm:text-[14px] flex-1 min-w-[220px]"><b>{waiting ? `확인 대기 ${waiting}개가 남았어요.` : `근거 ${evs.length}개를 확인했어요.`}</b> <span className="text-ink-3">끝내면 검증 결과에 반영되고, 참여자 E에게 보상이 지급돼요.</span></p>
           <Button variant="secondary" onClick={() => go('projects')}>나중에 하기</Button>
           <Button disabled={waiting > 0} onClick={() => { toast('검증 결과에 반영하고 보상을 지급했어요'); go('results') }}>정리 끝내고 반영하기</Button>
         </div>
       </div>
+
+      <Modal open={fullOpen} onClose={() => setFullOpen(false)} title="받아쓰기 전체">
+        <p className="text-[13px] text-ink-3 mb-3">11/28(토) 14:00~14:26 · 참여자 E · 받아쓰기 동의 14:00</p>
+        <ul className="divide-y divide-line">
+          {[...lines, ['14:23', '나', '마지막으로 하고 싶은 말이 있나요?'], ['14:24', 'E', '채소 많은 도시락이 학교 앞에 있으면 진짜 자주 살 것 같아요.'], ['14:26', '나', '오늘 이야기 정말 고마워요. 보상은 정리가 끝나면 바로 보내 드릴게요.']].map((l, i) => (
+            <li key={i} className="grid grid-cols-[44px_24px_1fr] gap-2 py-2.5 text-[14px] leading-relaxed">
+              <span className="text-ink-4 num text-[13px]">{l[0]}</span><span className={cx('font-bold', l[1] === 'E' ? 'text-brand-700' : 'text-ink-3')}>{l[1]}</span><p>{plain(l)}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="text-[12px] text-ink-4 mt-4">시연용 예시 대화예요.</p>
+      </Modal>
+      <PickModal open={pickOpen} onClose={() => setPickOpen(false)} onAdd={addEvidence} />
     </TeamShell>
   )
 }
@@ -249,12 +270,13 @@ export function Review() {
 export function Results() {
   const { go } = useRouter()
   const [filter, setFilter] = useState<'all' | '1' | '3'>('all')
-  const [exp, setExp] = useState([false, true, false])
+  const [exps, setExps] = useState<Exp[]>(INIT_EXPS)
+  const [adding, setAdding] = useState(false)
   const qs = QUOTES.filter((q) => filter === 'all' || String(q.h) === filter)
   return (
     <TeamShell tab="results">
       <PageHead eyebrow="시장 분석과 인터뷰 대답을 같은 가설에 모았어요 · 인터뷰 4명 기준" title="검증 결과"
-        right={<><Button variant="secondary" onClick={() => toast('다음 실험을 추가했어요')}><Plus size={15} />다음 실험 추가</Button><Button onClick={() => go('expert')}>전문가 자문 신청</Button></>} />
+        right={<><Button variant="secondary" onClick={() => setAdding(true)}><Plus size={15} />다음 실험 추가</Button><Button onClick={() => go('expert')}>전문가 자문 신청</Button></>} />
       <section className="rounded-2xl bg-white border border-line shadow-card p-5 sm:p-7">
         <div className="flex justify-between items-end mb-2"><h2 className="text-[18px] font-bold">가설 3개, 어느 쪽으로 기울었나</h2><p className="text-[12px] text-ink-3 hidden sm:block">지지는 왼쪽, 반대는 오른쪽으로 당겨요</p></div>
         {HYPS.map((h) => (
@@ -293,17 +315,13 @@ export function Results() {
             <p className="mt-4 rounded-xl bg-amber2-50 text-amber2-700 text-[13px] p-3.5 leading-relaxed">보고서의 시장 규모는 통계와 가정으로 계산했고, 인터뷰는 네 사람의 대답이에요. 둘을 같은 숫자로 비교하지 않아요.</p>
           </Card>
           <Card className="p-5 sm:p-6">
-            <CardHead title="다음 실험 3개" right="11/28 정함" />
-            {[
-              ['가격 나눠 보기', '다음 인터뷰 3명에게 9,900원과 11,000원 두 가격을 보여 주고 고르게 해요.', '가설 1', '인터뷰 3회 74,700원 · 결제 전', 'checkout'],
-              ['‘채소 두 배’ 문구로 사전 예약', '미나리 향 대신 채소 양을 앞세운 문구로 정왕동 공유주방 앞에서 1주일 사전 예약을 받아요.', '가설 3', '12/2~12/9', null],
-              ['9,900원에도 남는지 원가 확인', '미나리 소량 구매와 하루 40개 생산에서 원가가 맞는지 현업자에게 물어요.', '가설 1', '단기 자문 30분 99,000원 · 결제 전', 'expert'],
-            ].map(([t, d, h, b, r], i) => (
-              <div key={t} className="flex gap-3 py-3.5 border-b border-line last:border-0">
-                <button type="button" aria-label={`${t} 완료 표시`} onClick={() => setExp((v) => v.map((x, j) => (j === i ? !x : x)))} className={cx('w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-[13px] font-bold', exp[i] ? 'bg-brand-600 text-white' : 'bg-ink text-white')}>{exp[i] ? <Check size={14} /> : i + 1}</button>
+            <CardHead title={`다음 실험 ${exps.length}개`} right="11/28 정함" />
+            {exps.map((x, i) => (
+              <div key={x.t + i} className="flex gap-3 py-3.5 border-b border-line last:border-0">
+                <button type="button" aria-label={`${x.t} 완료 표시`} onClick={() => setExps((v) => v.map((y, j) => (j === i ? { ...y, done: !y.done } : y)))} className={cx('w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-[13px] font-bold', x.done ? 'bg-brand-600 text-white' : 'bg-ink text-white')}>{x.done ? <Check size={14} /> : i + 1}</button>
                 <div className="flex-1">
-                  <p className="font-bold">{t}</p><p className="text-[13px] text-ink-3 mt-0.5">{d}</p>
-                  <div className="flex flex-wrap gap-1.5 mt-2"><Badge>{h}</Badge>{r ? <button type="button" onClick={() => go(r as 'expert')}><Badge tone="amber">{b} →</Badge></button> : <Badge tone="brand">{b}</Badge>}</div>
+                  <p className={cx('font-bold', x.done && 'line-through text-ink-4')}>{x.t}</p><p className="text-[13px] text-ink-3 mt-0.5">{x.d}</p>
+                  <div className="flex flex-wrap gap-1.5 mt-2"><Badge>가설 {x.h}</Badge>{x.r ? <button type="button" onClick={() => go(x.r!)}><Badge tone="amber">{x.b} →</Badge></button> : x.b && <Badge tone="brand">{x.b}</Badge>}</div>
                 </div>
               </div>
             ))}
@@ -311,7 +329,95 @@ export function Results() {
         </div>
       </div>
       <Footnote>화면 속 프로젝트·참여자·대화·숫자는 시연용 예시입니다. 인터뷰 몇 명의 대답을 시장 전체의 구매율로 넓혀 읽지 않아요.</Footnote>
+      <ExpModal open={adding} onClose={() => setAdding(false)} onAdd={(x) => { setExps((v) => [...v, x]); setAdding(false); toast('다음 실험을 추가했어요') }} />
     </TeamShell>
+  )
+}
+
+type Exp = { t: string; d: string; h: number; b: string; r: 'checkout' | 'expert' | null; done: boolean }
+const INIT_EXPS: Exp[] = [
+  { t: '가격 나눠 보기', d: '다음 인터뷰 3명에게 9,900원과 11,000원 두 가격을 보여 주고 고르게 해요.', h: 1, b: '인터뷰 3회 74,700원 · 결제 전', r: 'checkout', done: false },
+  { t: '‘채소 두 배’ 문구로 사전 예약', d: '미나리 향 대신 채소 양을 앞세운 문구로 정왕동 공유주방 앞에서 1주일 사전 예약을 받아요.', h: 3, b: '12/2~12/9', r: null, done: true },
+  { t: '9,900원에도 남는지 원가 확인', d: '미나리 소량 구매와 하루 40개 생산에서 원가가 맞는지 현업자에게 물어요.', h: 1, b: '단기 자문 30분 99,000원 · 결제 전', r: 'expert', done: false },
+]
+
+function ExpModal({ open, onClose, onAdd }: { open: boolean; onClose: () => void; onAdd: (x: Exp) => void }) {
+  const [t, setT] = useState('')
+  const [d, setD] = useState('')
+  const [h, setH] = useState(1)
+  const [how, setHow] = useState<'self' | 'interview' | 'expert'>('self')
+  const [when, setWhen] = useState('')
+  const [tried, setTried] = useState(false)
+  useEffect(() => { if (open) { setT(''); setD(''); setH(1); setHow('self'); setWhen(''); setTried(false) } }, [open])
+  const submit = () => {
+    setTried(true)
+    if (t.trim().length < 2) return
+    const b = how === 'interview' ? '인터뷰 3회 74,700원 · 결제 전' : how === 'expert' ? '단기 자문 30분 99,000원 · 결제 전' : when.trim()
+    onAdd({ t: t.trim(), d: d.trim(), h, b, r: how === 'interview' ? 'checkout' : how === 'expert' ? 'expert' : null, done: false })
+  }
+  return (
+    <Modal open={open} onClose={onClose} title="다음 실험 추가">
+      <div className="space-y-4">
+        <label className="block"><span className="block text-[13px] font-semibold text-ink-2 mb-1.5">실험 이름</span>
+          <input className={inputCls} value={t} onChange={(e) => setT(e.target.value)} placeholder="예: 학교 앞 시식 행사로 재구매 의향 보기" maxLength={60} />
+          {tried && t.trim().length < 2 && <span className="block text-[12px] text-coral-600 mt-1">실험 이름을 적어 주세요</span>}
+        </label>
+        <label className="block"><span className="block text-[13px] font-semibold text-ink-2 mb-1.5">무엇을 어떻게 확인하나요? (선택)</span>
+          <textarea rows={3} className={inputCls + ' h-auto py-3 resize-y'} value={d} onChange={(e) => setD(e.target.value)} maxLength={300} />
+        </label>
+        <div>
+          <p className="text-[13px] font-semibold text-ink-2 mb-1.5">연결할 가설</p>
+          <div className="grid gap-2">{HYPS.map((x) => (
+            <button key={x.id} type="button" onClick={() => setH(x.id)} className={cx('text-left rounded-xl border px-4 py-3 text-[14px]', h === x.id ? 'border-brand-600 bg-brand-50 font-semibold' : 'border-line-2')}>가설 {x.id} · {x.text}</button>
+          ))}</div>
+        </div>
+        <div>
+          <p className="text-[13px] font-semibold text-ink-2 mb-1.5">진행 방법</p>
+          <Segmented value={how} onChange={setHow} options={[{ v: 'self', label: '직접 진행' }, { v: 'interview', label: '고객 인터뷰' }, { v: 'expert', label: '전문가 자문' }]} />
+          {how === 'self' && <input className={inputCls + ' mt-2'} value={when} onChange={(e) => setWhen(e.target.value)} placeholder="기간 (예: 12/10~12/17)" maxLength={30} />}
+          {how !== 'self' && <p className="text-[12px] text-ink-3 mt-2">추가하면 결제가 필요한 실험으로 표시돼요. 결제는 나중에 해도 돼요.</p>}
+        </div>
+        <div className="flex justify-end gap-2 pt-2"><Button variant="secondary" onClick={onClose}>취소</Button><Button onClick={submit}>실험 추가</Button></div>
+      </div>
+    </Modal>
+  )
+}
+
+const MISSED = [
+  { t: '14:04', text: '학식이 5,500원이라 보통 학식 먹고, 편의점 가면 7천 원쯤 써요.' },
+  { t: '14:08', text: '고민 안 하고 고를 수 있어서요.' },
+  { t: '14:12', text: '편의점 건 고기만 많아서요.' },
+  { t: '14:16', text: '시험 기간이요. 학식 줄이 너무 길어서 그냥 사서 도서관 가요.' },
+  { t: '14:24', text: '채소 많은 도시락이 학교 앞에 있으면 진짜 자주 살 것 같아요.' },
+]
+function PickModal({ open, onClose, onAdd }: { open: boolean; onClose: () => void; onAdd: (t: string, text: string, h: number, side: 'pro' | 'con') => void }) {
+  const [sel, setSel] = useState<number | null>(null)
+  const [h, setH] = useState(2)
+  const [side, setSide] = useState<'pro' | 'con'>('pro')
+  useEffect(() => { if (open) { setSel(null); setH(2); setSide('pro') } }, [open])
+  return (
+    <Modal open={open} onClose={onClose} title="받아쓰기에서 근거 고르기">
+      <p className="text-[13px] text-ink-3 mb-3">참여자 E가 한 말 중 아직 근거로 기록되지 않은 말이에요.</p>
+      <div className="space-y-2">{MISSED.map((m, i) => (
+        <button key={m.t + i} type="button" onClick={() => setSel(i)} className={cx('w-full text-left rounded-xl border px-4 py-3', sel === i ? 'border-brand-600 bg-brand-50' : 'border-line-2 hover:border-brand-300')}>
+          <span className="text-[12px] text-ink-4 num mr-2">{m.t}</span><span className="text-[14px] font-semibold">“{m.text}”</span>
+        </button>
+      ))}</div>
+      {sel !== null && (
+        <div className="mt-5 space-y-3 rise">
+          <div>
+            <p className="text-[13px] font-semibold text-ink-2 mb-1.5">어느 가설의 근거인가요?</p>
+            <div className="flex flex-wrap gap-2">{HYPS.map((x) => <Chip key={x.id} active={h === x.id} onClick={() => setH(x.id)}>가설 {x.id} · {x.short}</Chip>)}</div>
+          </div>
+          <div>
+            <p className="text-[13px] font-semibold text-ink-2 mb-1.5">지지인가요, 반대인가요?</p>
+            <Segmented value={side} onChange={setSide} options={[{ v: 'pro', label: '지지' }, { v: 'con', label: '반대' }]} />
+          </div>
+          <p className="text-[12px] text-ink-3">같은 참여자의 근거는 가설마다 한 번만 세요.</p>
+        </div>
+      )}
+      <div className="flex justify-end gap-2 mt-6"><Button variant="secondary" onClick={onClose}>취소</Button><Button disabled={sel === null} onClick={() => sel !== null && onAdd(MISSED[sel].t, MISSED[sel].text, h, side)}>근거로 추가</Button></div>
+    </Modal>
   )
 }
 
