@@ -7,6 +7,7 @@ import { Checkout, Expert, InterviewTeam, Notifications, Paid, Results, Review }
 import { ParticipantApply, ParticipantCall, ParticipantHome } from './screens/participant'
 import { OrgBudget, OrgContract, OrgTeams, OrgTemplates } from './screens/org'
 import { Participants, Privacy, Terms } from './screens/info'
+import { Questions } from './screens/questions'
 
 function Screen() {
   const { route } = useRouter()
@@ -23,6 +24,7 @@ function Screen() {
     case 'market': return <Market />
     case 'report': return <Report />
     case 'report-generating': return <Report generating />
+    case 'questions': return <Questions />
     case 'recruit': return <Recruit />
     case 'interview': return <InterviewTeam />
     case 'review': return <Review />

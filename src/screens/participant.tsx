@@ -115,6 +115,7 @@ export function ParticipantHome() {
   const { go } = useRouter()
   const [prof, setProf] = useState({ town: '시흥시 정왕동', age: '20대 초반', household: '1인 가구', places: ['편의점', '배달앱'] })
   const [editing, setEditing] = useState(false)
+  const [payout, setPayout] = useState('모바일 상품권')
   return (
     <ParticipantShell tab="home">
       <p className="text-[13px] text-ink-3">11/28(토) 오늘 · 참여할 인터뷰 1건, 확정 1건, 선정 대기 1건</p>
@@ -155,12 +156,22 @@ export function ParticipantHome() {
           </Card>
         </div>
         <aside className="space-y-4">
-          <Card className="p-5">
+          <Card className="p-5 scroll-mt-24" id="reward">
             <CardHead title="보상" right="인터뷰가 끝나면 지급돼요" />
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-xl bg-brand-50 p-4"><p className="text-[26px] font-extrabold">1건</p><p className="text-[12px] text-brand-700">지급 완료</p></div>
               <div className="rounded-xl bg-canvas p-4"><p className="text-[26px] font-extrabold">1건</p><p className="text-[12px] text-ink-3">오늘 인터뷰 뒤 지급</p></div>
             </div>
+            <ul className="mt-4 divide-y divide-line text-[13px]">
+              {[['11/12', '중고 전공책 교환', '지급 완료'], ['11/28', '미나리 한 끼 도시락', '인터뷰 뒤 지급']].map(([d, t, st]) => (
+                <li key={t} className="flex items-center justify-between gap-2 py-2.5"><span className="text-ink-3 num w-11 shrink-0">{d}</span><span className="flex-1 font-semibold truncate">{t}</span><Badge tone={st === '지급 완료' ? 'mint' : 'gray'}>{st}</Badge></li>
+              ))}
+            </ul>
+            <p className="text-[13px] font-semibold text-ink-2 mt-4 mb-2">받는 방법</p>
+            <div className="flex flex-wrap gap-2">
+              {['모바일 상품권', '계좌 이체'].map((m) => <Chip key={m} active={payout === m} onClick={() => { setPayout(m); toast(`보상을 ${m}${m === '계좌 이체' ? '로' : '으로'} 받을게요`) }}>{m}</Chip>)}
+            </div>
+            <p className="text-[12px] text-ink-4 mt-2">보상 금액은 공고마다 창업팀이 정해요. {payout === '계좌 이체' ? '계좌는 첫 지급 전에 따로 확인해요.' : '카카오톡으로 받아요.'}</p>
           </Card>
           <Card className="p-5">
             <CardHead title="내 참여 조건" right={<button type="button" className="text-brand-700 font-semibold" onClick={() => setEditing(true)}>고치기</button>} />

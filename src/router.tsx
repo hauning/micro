@@ -4,13 +4,13 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 export type Route =
   | 'landing' | 'signup' | 'login' | 'participants' | 'privacy' | 'terms'
   | 'projects' | 'projects-empty' | 'new-project'
-  | 'market' | 'report' | 'report-generating' | 'recruit'
+  | 'market' | 'report' | 'report-generating' | 'questions' | 'recruit'
   | 'interview' | 'review' | 'results' | 'expert' | 'checkout' | 'paid' | 'notifications'
   | 'p-apply' | 'p-home' | 'p-call'
   | 'org-teams' | 'org-budget' | 'org-templates' | 'org-contract'
 
 export const ROUTES: Route[] = [
-  'landing', 'signup', 'login', 'participants', 'privacy', 'terms', 'projects', 'projects-empty', 'new-project', 'market', 'report', 'report-generating',
+  'landing', 'signup', 'login', 'participants', 'privacy', 'terms', 'projects', 'projects-empty', 'new-project', 'market', 'report', 'report-generating', 'questions',
   'recruit', 'interview', 'review', 'results', 'expert', 'checkout', 'paid', 'notifications',
   'p-apply', 'p-home', 'p-call', 'org-teams', 'org-budget', 'org-templates', 'org-contract',
 ]

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Bell, CalendarCheck, CreditCard, FileText, LayoutGrid, MessageSquareText, UserPlus, X } from 'lucide-react'
 import { useRouter, type Route } from './router'
-import { Avatar, Badge, Button, ExampleBadge, Logo, cx } from './ui'
+import { Badge, Button, ExampleBadge, Logo, cx } from './ui'
+import { AccountMenu } from './account'
 import { NOTIFS, PROJECT } from './data'
 
 /* ───────── 공개 상단 막대 ───────── */
 export function PublicNav() {
-  const { go } = useRouter()
+  const { route, go } = useRouter()
   return (
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-line">
       <div className="max-w-[1200px] mx-auto h-16 px-5 flex items-center gap-6">
@@ -15,7 +16,7 @@ export function PublicNav() {
           {[['검증 흐름', 'flow'], ['가격', 'pricing'], ['기관 도입', 'org'], ['자주 묻는 질문', 'faq']].map(([l, a]) => (
             <button key={a} type="button" onClick={() => go('landing', a)} className="h-9 px-3 rounded-lg hover:bg-canvas">{l}</button>
           ))}
-          <button type="button" onClick={() => go('participants')} className="h-9 px-3 rounded-lg hover:bg-canvas">인터뷰 참여하기</button>
+          <button type="button" onClick={() => go('participants', route === 'participants' ? 'join' : undefined)} className="h-9 px-3 rounded-lg hover:bg-canvas">인터뷰 참여하기</button>
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <Button variant="ghost" size="sm" className="max-sm:hidden" onClick={() => go('signup')}>데모 둘러보기</Button>
@@ -90,10 +91,11 @@ function NotifBell({ dark = false }: { dark?: boolean }) {
 }
 
 /* ───────── 창업팀 ───────── */
-export type TeamTab = 'market' | 'report' | 'recruit' | 'results' | 'expert' | null
+export type TeamTab = 'market' | 'report' | 'questions' | 'recruit' | 'results' | 'expert' | null
 const TEAM_TABS: { k: Exclude<TeamTab, null>; label: string; extra?: string }[] = [
   { k: 'market', label: '시장 가설' },
   { k: 'report', label: 'AI 보고서' },
+  { k: 'questions', label: '질문지' },
   { k: 'recruit', label: '고객 인터뷰', extra: '4/6' },
   { k: 'results', label: '검증 결과' },
   { k: 'expert', label: '전문가 자문' },
@@ -129,7 +131,7 @@ export function TeamShell({ tab, children, home = false, wide = false }: { tab: 
           <div className="ml-auto flex items-center gap-1">
             {!home && <button type="button" onClick={() => go('checkout')} className="hidden md:block h-9 px-3 text-[14px] text-ink-3 hover:text-ink rounded-lg">결제 내역</button>}
             <NotifBell />
-            <Avatar label="한" tone="solid" size={34} />
+            <AccountMenu who="team" />
           </div>
         </div>
         {!home && (
@@ -152,10 +154,10 @@ export function TeamShell({ tab, children, home = false, wide = false }: { tab: 
 /* ───────── 인터뷰 참여자 ───────── */
 export function ParticipantShell({ tab, children }: { tab: 'apply' | 'home' | 'reward'; children: ReactNode }) {
   const { go } = useRouter()
-  const tabs: { k: typeof tab; label: string; r: Route }[] = [
+  const tabs: { k: typeof tab; label: string; r: Route; anchor?: string }[] = [
     { k: 'apply', label: '참여할 인터뷰', r: 'p-apply' },
     { k: 'home', label: '내 인터뷰', r: 'p-home' },
-    { k: 'reward', label: '보상', r: 'p-home' },
+    { k: 'reward', label: '보상', r: 'p-home', anchor: 'reward' },
   ]
   return (
     <div className="min-h-screen pb-20 md:pb-0">
@@ -164,13 +166,13 @@ export function ParticipantShell({ tab, children }: { tab: 'apply' | 'home' | 'r
           <Logo onClick={() => go('p-home')} />
           <nav className="hidden md:flex gap-1">
             {tabs.map((t) => (
-              <button key={t.k} type="button" onClick={() => go(t.r)} className={cx('h-9 px-3 rounded-lg text-[14px] font-semibold', tab === t.k ? 'bg-brand-50 text-brand-700' : 'text-ink-3 hover:bg-canvas')}>{t.label}</button>
+              <button key={t.k} type="button" onClick={() => go(t.r, t.anchor)} className={cx('h-9 px-3 rounded-lg text-[14px] font-semibold', tab === t.k ? 'bg-brand-50 text-brand-700' : 'text-ink-3 hover:bg-canvas')}>{t.label}</button>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <Badge tone="brand">예시 계정</Badge>
             <span className="hidden sm:block text-[14px] text-ink-2">김예린</span>
-            <Avatar label="예" tone="brand" size={34} />
+            <AccountMenu who="participant" />
           </div>
         </div>
       </header>
@@ -178,7 +180,7 @@ export function ParticipantShell({ tab, children }: { tab: 'apply' | 'home' | 'r
       {/* 모바일 하단 탭 */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-line grid grid-cols-3 pb-[env(safe-area-inset-bottom)]">
         {tabs.map((t) => (
-          <button key={t.k} type="button" onClick={() => go(t.r)} className={cx('h-14 text-[13px] font-semibold', tab === t.k ? 'text-brand-700' : 'text-ink-3')}>{t.label}</button>
+          <button key={t.k} type="button" onClick={() => go(t.r, t.anchor)} className={cx('h-14 text-[13px] font-semibold', tab === t.k ? 'text-brand-700' : 'text-ink-3')}>{t.label}</button>
         ))}
       </nav>
     </div>
@@ -208,7 +210,7 @@ export function OrgShell({ tab, children }: { tab: OrgTab; children: ReactNode }
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden sm:block text-[14px] text-ink-2">기관 담당자</span>
-            <Avatar label="O" tone="solid" size={34} />
+            <AccountMenu who="org" />
           </div>
         </div>
         <nav className="lg:hidden flex overflow-x-auto no-scrollbar px-3 border-t border-line">
@@ -227,7 +229,7 @@ export function OrgShell({ tab, children }: { tab: OrgTab; children: ReactNode }
 /* ───────── 시연용 화면 목록 (발표할 때 화면 이동) ───────── */
 const DEMO_GROUPS: { title: string; items: [Route, string][] }[] = [
   { title: '공개', items: [['landing', '서비스 소개'], ['participants', '인터뷰 참여자 모집'], ['signup', '회원가입'], ['login', '로그인'], ['privacy', '개인정보처리방침'], ['terms', '이용약관']] },
-  { title: '창업팀', items: [['projects', '프로젝트 목록'], ['projects-empty', '프로젝트 없음'], ['new-project', '새 프로젝트 만들기'], ['market', '시장 가설'], ['report-generating', 'AI 분석 중'], ['report', 'AI 보고서'], ['recruit', '참여자 모집·예약'], ['interview', '인터뷰 (창업팀)'], ['review', '인터뷰 정리 확인'], ['results', '검증 결과'], ['expert', '전문가 자문'], ['checkout', '서비스 결제'], ['paid', '결제 완료'], ['notifications', '알림']] },
+  { title: '창업팀', items: [['projects', '프로젝트 목록'], ['projects-empty', '프로젝트 없음'], ['new-project', '새 프로젝트 만들기'], ['market', '시장 가설'], ['report-generating', 'AI 분석 중'], ['report', 'AI 보고서'], ['questions', '인터뷰 질문지'], ['recruit', '참여자 모집·예약'], ['interview', '인터뷰 (창업팀)'], ['review', '인터뷰 정리 확인'], ['results', '검증 결과'], ['expert', '전문가 자문'], ['checkout', '서비스 결제'], ['paid', '결제 완료'], ['notifications', '알림']] },
   { title: '인터뷰 참여자', items: [['p-apply', '참여 신청'], ['p-home', '내 인터뷰·보상'], ['p-call', '인터뷰 (참여자)']] },
   { title: '기관 담당자', items: [['org-teams', '참여 팀'], ['org-budget', '예산·정산'], ['org-templates', '프로젝트 템플릿'], ['org-contract', '계약']] },
 ]
