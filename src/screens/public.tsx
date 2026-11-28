@@ -19,7 +19,7 @@ export function Landing() {
           <div>
             <Badge tone="brand" className="mb-5">고객 검증을 미세하게</Badge>
             <h1 className="text-[34px] sm:text-[46px] lg:text-[52px] font-extrabold leading-[1.12] tracking-[-0.03em] text-balance">
-              1,610억 원짜리 시장보다<br />고객 네 명의 대답이<br />먼저입니다
+              시장 규모는 계산이고,<br />고객의 대답은 증거입니다
             </h1>
             <p className="mt-6 text-[16px] sm:text-[17px] leading-relaxed text-ink-2 max-w-[520px]">
               AI가 시장 규모를 출처와 계산식까지 보여 주며 계산하고, 조건에 맞는 동네 고객을 모아 인터뷰를 잡아 드려요.
