@@ -12,7 +12,7 @@ export const SITE = {
    * 예: 'https://script.google.com/macros/s/XXXXXXXX/exec'
    * README의 "구글 스프레드시트 연결하기"를 따라 만든 주소를 붙여넣으세요.
    */
-  sheetEndpoint: '',
+  sheetEndpoint: 'https://script.google.com/macros/s/AKfycbzqyYylI-qHrdEM0BwjtlN8f663tSrJhA0QrQ008a7AUmby8Pej5IM7n9CiZw0bPFmZXQ/exec',
 
   /**
    * Google Analytics 측정 ID (예: 'G-ABC123XYZ')
