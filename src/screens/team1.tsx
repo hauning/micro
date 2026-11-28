@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, Check, CircleDashed, Loader2, Lock, MapPin, Plus, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, CircleDashed, Download, Link2, Loader2, Lock, MapPin, Pencil, Plus, Sparkles } from 'lucide-react'
 import { useRouter } from '../router'
 import { TeamShell } from '../shells'
 import { AreaMap, DotGrid, MapLegend, PriceAxis } from '../visuals'
 import { Avatar, Badge, Button, Card, CardHead, Chip, EvidenceBar, ExampleBadge, Footnote, Modal, PageHead, SourceTag, cx, inputCls, toast, won } from '../ui'
 import { HYPS, MARKET, PEOPLE, PROJECT, STAGES, calc, krw } from '../data'
+import { downloadReport } from '../report-export'
 
 /* ───────── CV-03 프로젝트 목록 ───────── */
 export function Projects() {
@@ -155,15 +156,17 @@ export function NewProject() {
   const [freq, setFreq] = useState(2)
   const [share, setShare] = useState(4)
   const [err, setErr] = useState('')
+  const [tpl, setTpl] = useState<number | null>(null)
   const steps = ['아이디어', '시장 정의', '가정']
   const next = () => {
     if (step === 0 && idea.trim().length < 4) return setErr('아이디어를 한 줄로 적어 주세요')
     if (step === 1 && (!def.region || !def.who || !def.use)) return setErr('빈칸을 모두 채워 주세요')
     setErr('')
     if (step < 2) setStep(step + 1)
-    else { toast('프로젝트를 만들었어요. AI 분석을 시작할게요'); go('market') }
+    else { toast(tpl === null ? '프로젝트를 만들었어요. AI 분석을 시작할게요' : `‘${TEMPLATES[tpl].field}’ 가설 3개를 넣어 프로젝트를 만들었어요. AI 분석을 시작할게요`); go('market') }
   }
-  const fillExample = () => { setIdea('정왕동 대학가 1인 가구를 위한 미나리 도시락'); setDef({ region: '시흥시 정왕동 대학가', who: '20~39세 1인 가구', use: '혼자 먹는 끼니', buyer: '직접' }) }
+  const applyTemplate = (i: number) => { const t = TEMPLATES[i]; setTpl(i); setIdea(t.idea); setDef(t.def); setPrice(t.price); setErr('') }
+  const priceLabel = tpl === null ? '한 끼 가격' : TEMPLATES[tpl].priceLabel
   return (
     <TeamShell tab={null} home>
       <div className="max-w-[720px] mx-auto">
@@ -183,7 +186,24 @@ export function NewProject() {
               <h2 className="text-[20px] font-bold">아이디어를 한 줄로 적어 주세요</h2>
               <p className="text-[14px] text-ink-3 mt-1 mb-5">누구를 위한 무엇인지만 적으면 돼요. 나머지는 다음 단계에서 같이 다듬어요.</p>
               <input className={inputCls} value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="예: 정왕동 대학가 1인 가구를 위한 미나리 도시락" autoFocus />
-              <button type="button" onClick={fillExample} className="mt-3 text-[13px] text-brand-700 font-semibold">예시로 채워 보기</button>
+              <div className="mt-6">
+                <p className="text-[13px] font-semibold text-ink-2 mb-2">분야별 예시로 시작하기 <span className="font-normal text-ink-4">· 가설과 인터뷰 질문이 함께 채워져요</span></p>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {TEMPLATES.map((t, i) => (
+                    <button key={t.field} type="button" onClick={() => applyTemplate(i)} aria-pressed={tpl === i}
+                      className={cx('text-left rounded-xl border p-3.5 transition', tpl === i ? 'border-brand-500 bg-brand-50' : 'border-line hover:border-brand-200 hover:bg-canvas')}>
+                      <span className="block text-[14px] font-bold">{t.field}</span>
+                      <span className="block text-[13px] text-ink-3 mt-0.5">{t.idea}</span>
+                    </button>
+                  ))}
+                </div>
+                {tpl !== null && (
+                  <div className="mt-3 rounded-xl bg-brand-50 p-4 text-[13px] text-brand-900 rise">
+                    <p className="font-bold mb-1.5">같이 채워지는 가설</p>
+                    <ol className="space-y-1">{TEMPLATES[tpl].hyps.map((h, i) => <li key={h}>가설 {i + 1} · {h}</li>)}</ol>
+                  </div>
+                )}
+              </div>
             </>
           )}
           {step === 1 && (
@@ -203,7 +223,7 @@ export function NewProject() {
               <h2 className="text-[20px] font-bold">가정을 넣어요</h2>
               <p className="text-[14px] text-ink-3 mt-1 mb-6">세 값은 모두 <SourceTag kind="mine" /> 으로 표시되고, AI가 바꾸지 않아요. 인터뷰로 확인해요.</p>
               <div className="space-y-6">
-                <Range label="한 끼 가격" value={price} min={6000} max={15000} step={500} onChange={setPrice} fmt={(v) => won(v) + '원'} />
+                <Range label={priceLabel} value={price} min={6000} max={15000} step={500} onChange={setPrice} fmt={(v) => won(v) + '원'} />
                 <div>
                   <p className="text-[14px] font-semibold mb-2">한 달 구매 횟수</p>
                   <div className="flex gap-2">{[1, 2, 3, 4].map((n) => <Chip key={n} active={freq === n} onClick={() => setFreq(n)}>월 {n}회</Chip>)}</div>
@@ -211,7 +231,7 @@ export function NewProject() {
                 <Range label="1년 차 점유" value={share} min={1} max={10} step={1} onChange={setShare} fmt={(v) => v + '%'} />
               </div>
               <div className="mt-6 rounded-xl bg-brand-50 p-4 text-[14px] text-brand-900">
-                정왕동 대학가 9,000가구 기준 1년 차 SOM 미리 보기 <b className="num text-[18px] ml-1">{krw(calc(9000, freq, price, share)).v}{krw(calc(9000, freq, price, share)).u}원</b>
+                {tpl === null || tpl === 0 ? '정왕동 대학가 9,000가구' : '대상 9,000명(예시)'} 기준 1년 차 SOM 미리 보기 <b className="num text-[18px] ml-1">{krw(calc(9000, freq, price, share)).v}{krw(calc(9000, freq, price, share)).u}원</b>
               </div>
             </>
           )}
@@ -225,6 +245,14 @@ export function NewProject() {
     </TeamShell>
   )
 }
+
+/** 분야별 시작 예시: 아이디어·시장 정의·가격과 가설 3개를 한 번에 채워요 (시연용) */
+const TEMPLATES: { field: string; idea: string; def: { region: string; who: string; use: string; buyer: string }; price: number; priceLabel: string; hyps: string[] }[] = [
+  { field: '식음료 신메뉴', idea: '정왕동 대학가 1인 가구를 위한 미나리 도시락', def: { region: '시흥시 정왕동 대학가', who: '20~39세 1인 가구', use: '혼자 먹는 끼니', buyer: '직접' }, price: 11000, priceLabel: '한 끼 가격', hyps: ['한 끼 11,000원이면 산다', '한 달에 두 번 이상 다시 산다', "편의점 도시락 대신 고르는 이유는 '미나리 향'이다"] },
+  { field: '로컬 상품', idea: '시흥 갯벌 소금으로 만든 명절 선물 세트', def: { region: '시흥시·안산시', who: '30~40대 직장인', use: '명절 선물', buyer: '직접' }, price: 15000, priceLabel: '한 세트 가격', hyps: ['15,000원이면 선물로 산다', '지역 특산물이라서 고른다', '회사 단체 주문이 개인 구매보다 많다'] },
+  { field: '생활 서비스', idea: '대학가 자취생을 위한 세탁 픽업', def: { region: '시흥시 정왕동 대학가', who: '20대 자취생', use: '주 1회 빨래', buyer: '직접' }, price: 9000, priceLabel: '1회 이용 가격', hyps: ['한 번에 9,000원이면 맡긴다', '시험 기간에 이용이 늘어난다', '시간을 아끼려고 맡긴다'] },
+  { field: '소상공인 신메뉴', idea: '동네 카페의 미나리 라떼 출시', def: { region: '시흥시 배곧동', who: '20~30대 카페 손님', use: '오후 음료', buyer: '직접' }, price: 6500, priceLabel: '한 잔 가격', hyps: ['6,500원이면 한 번은 마셔 본다', '두 번째 주문으로 이어진다', '사진을 찍어 올리고 싶은 메뉴다'] },
+]
 
 function Slot({ label, value, onChange, ph }: { label: string; value: string; onChange: (v: string) => void; ph: string }) {
   return (
@@ -457,6 +485,10 @@ export function Report({ generating = false }: { generating?: boolean }) {
           </RSection>
 
           <RSection id="r5" n={5} title="인터뷰 질문과 가설" pending={!ready(4)} last>
+            <div className="flex flex-wrap items-center justify-between gap-2 -mt-1 mb-4">
+              <p className="text-[14px] text-ink-2">가정마다 확인할 질문을 하나씩 뽑았어요. 질문지에서 고치고 순서를 바꿀 수 있어요.</p>
+              <Button size="sm" variant="soft" onClick={() => go('questions')}><Pencil size={14} />질문지에서 고치기</Button>
+            </div>
             <div className="grid sm:grid-cols-2 gap-3">
               {[...HYPS.map((h) => [h.q, `가설 ${h.id} · ${h.text}`]), ['이 도시락 사진을 보면 얼마면 사겠어요?', '가설 1 · 한 끼 11,000원이면 산다']].map(([q, h], i) => (
                 <div key={i} className="rounded-xl border border-line p-4 flex gap-3">
@@ -481,6 +513,10 @@ export function Report({ generating = false }: { generating?: boolean }) {
               {[['결제', '19,900원'], ['출처', '자료 1 · AI 추정 2'], ['내 가정', '3개'], ['마지막 재계산', '11/27']].map(([k, v]) => (
                 <p key={k} className="flex justify-between text-[14px] py-2 border-b border-line last:border-0"><span className="text-ink-3">{k}</span><b>{v}</b></p>
               ))}
+              <div className="grid grid-cols-2 gap-2 mt-4">
+                <Button size="sm" variant="secondary" onClick={() => { downloadReport(); toast('보고서 파일을 내려받았어요. 열어서 인쇄하면 PDF로 저장돼요') }}><Download size={14} />내려받기</Button>
+                <Button size="sm" variant="secondary" onClick={async () => { try { await navigator.clipboard.writeText(window.location.href.split('#')[0] + '#report'); toast('보고서 링크를 복사했어요. 팀원·멘토와 나눠 보세요') } catch { toast('복사가 안 돼요. 주소창의 링크를 복사해 주세요') } }}><Link2 size={14} />링크 복사</Button>
+              </div>
             </Card>
             <p className="rounded-2xl border border-line bg-white p-4 text-[13px] text-ink-3 leading-relaxed">AI 분석은 출발점이에요. 인터뷰 몇 명의 대답을 시장 전체의 구매율로 넓혀 읽지 않아요. 보고서 숫자와 인터뷰 결과는 따로 보여 드려요.</p>
           </aside>

@@ -121,7 +121,7 @@ export function ParticipantBand() {
 
 /* ───────── 푸터 ───────── */
 export function SiteFooter() {
-  const { go } = useRouter()
+  const { route, go } = useRouter()
   return (
     <footer className="border-t border-line bg-white">
       <div className="max-w-[1200px] mx-auto px-5 py-10 flex flex-wrap items-center justify-between gap-4 text-[13px] text-ink-3 pb-28 md:pb-10">
@@ -129,7 +129,7 @@ export function SiteFooter() {
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           <button type="button" className="hover:text-ink" onClick={() => go('terms')}>이용약관</button>
           <button type="button" className="hover:text-ink font-bold text-ink-2" onClick={() => go('privacy')}>개인정보처리방침</button>
-          <button type="button" className="hover:text-ink" onClick={() => go('participants')}>인터뷰 참여하기</button>
+          <button type="button" className="hover:text-ink" onClick={() => go('participants', route === 'participants' ? 'join' : undefined)}>인터뷰 참여하기</button>
           <button type="button" className="hover:text-ink" onClick={() => go('landing', 'contact')}>문의하기</button>
           {SITE.contactEmail && <span>{SITE.contactEmail}</span>}
         </div>
