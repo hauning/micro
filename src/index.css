@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+html { -webkit-text-size-adjust: 100%; }
+body { @apply bg-canvas text-ink font-sans antialiased; letter-spacing: -0.01em; word-break: keep-all; overflow-x: clip; }
+* { min-width: 0; }
+.num { font-variant-numeric: tabular-nums; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }
+
+@keyframes pulse-ring { 0% { transform: scale(.92); opacity: .5 } 100% { transform: scale(1.4); opacity: 0 } }
+.pulse-ring { animation: pulse-ring 1.8s ease-out infinite; }
+@keyframes shimmer { 0% { background-position: -400px 0 } 100% { background-position: 400px 0 } }
+.skeleton { background: linear-gradient(90deg, #EAF0F7 0%, #F5F8FC 50%, #EAF0F7 100%); background-size: 800px 100%; animation: shimmer 1.4s linear infinite; border-radius: 6px; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+.rise { animation: rise .35s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .pulse-ring, .skeleton, .rise { animation: none } }
+
+input[type='range'] { accent-color: #2563EB; height: 28px; }
