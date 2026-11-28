@@ -13,9 +13,10 @@ async function sendToSheet(data: Record<string, string>): Promise<boolean> {
   if (!SITE.sheetEndpoint) return false
   try {
     const body = new URLSearchParams({ ...data, page: window.location.href, sentAt: new Date().toISOString() })
-    // Apps Script는 응답을 읽을 수 없는 방식(no-cors)으로 보내요. 네트워크 오류가 없으면 접수된 것으로 봐요.
-    await fetch(SITE.sheetEndpoint, { method: 'POST', mode: 'no-cors', body })
-    return true
+    // Apps Script가 시트에 적은 뒤 돌려주는 {"ok":true}를 확인해요. 스크립트가 고장 나면 '보낼 수 없어요'를 보여 줘요.
+    const res = await fetch(SITE.sheetEndpoint, { method: 'POST', body })
+    const json = (await res.json().catch(() => null)) as { ok?: boolean } | null
+    return json?.ok === true
   } catch {
     return false
   }
